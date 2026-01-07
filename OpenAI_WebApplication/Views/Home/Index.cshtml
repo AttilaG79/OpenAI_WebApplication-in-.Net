@@ -1,0 +1,103 @@
+﻿@{
+    ViewData["Title"] = "Chat with AI";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-md-10">
+
+            <h3 class="text-center mb-1"><i class="bi bi-robot me-2"></i>Chat with AI</h3>
+            <p class="text-center text-muted fs-5">What can I help you with?</p>
+
+            <!-- Chat Window -->
+            <div id="chatWindow"
+                 class="border rounded p-3 mb-3"
+                 style="height: 300px; overflow-y: auto; background-color: #f8f9fa;">
+            </div>
+
+            <!-- Input -->
+            <div class="input-group">
+                <input id="userInput"
+                       type="text"
+                       class="form-control p-3"
+                       placeholder="Ask something..." />
+                <button id="sendBtn" class="btn btn-outline-primary">Send</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    const chatWindow = document.getElementById("chatWindow");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function addUserMessage(text) {
+        chatWindow.innerHTML += `
+            <div class="d-flex justify-content-end mb-2">
+                <div class="alert alert-primary mb-0 rounded-4 px-3 py-2"
+                     style="max-width: 75%;">
+                    ${text}
+                </div>
+            </div>`;
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function addAiMessageContainer() {
+        chatWindow.innerHTML += `
+            <div class="d-flex justify-content-start mb-2">
+                <div class="alert alert-secondary mb-0 rounded-4 px-3 py-2"
+                     style="max-width: 75%;" id="aiTyping">
+                </div>
+            </div>`;
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    sendBtn.addEventListener("click", async () => {
+        const message = userInput.value.trim();
+        if (!message) return;
+
+        // User bubble (right side)
+        addUserMessage(message);
+        userInput.value = "";
+
+        // Send to server
+        const response = await fetch('/Home/Chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ userInput: message })
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+        const aiReply = data.aiReply;
+
+        // AI bubble (left side)
+        addAiMessageContainer();
+
+        // Typing effect
+        const aiDiv = document.getElementById("aiTyping");
+       
+        let i = 0;
+
+        const typingInterval = setInterval(() => {
+            if (i < aiReply.length) {
+                aiDiv.innerHTML += aiReply[i];
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+                i++;
+            } else {
+                clearInterval(typingInterval);
+                aiDiv.removeAttribute("id");
+            }
+        }, 15);
+    });
+
+    userInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            sendBtn.click();
+        }
+    });
+</script>
